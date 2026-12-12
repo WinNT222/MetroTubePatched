@@ -11,11 +11,12 @@ NS='xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://gdata.youtube.com/schem
 DEMO_ID='DemoMetro01'; DEMO_CH='UCMetroTubeDemoChannel00'; DEMO_PL='PLMetroTubeDemo2026'; DEMO={'id':DEMO_ID,'title':'MetroTube compatibility test','description':'Offline test video. This is a locally generated sample, not a YouTube upload.','channel':'MetroTube test','channel_id':DEMO_CH,'duration':8,'view_count':1,'like_count':0,'upload_date':'20261212'}
 LOG=logging.getLogger('metro')
 class Unavailable(Exception):pass
+class ExpiredStream(Unavailable):pass
 
 def text(x):
  # XML 1.0 does not allow control characters or unpaired surrogates.
  return escape(''.join(c for c in str('' if x is None else x) if c in '\t\r\n' or 0x20<=ord(c)<=0xd7ff or 0xe000<=ord(c)<=0xfffd or 0x10000<=ord(c)<=0x10ffff))
-def attr(x):return quoteattr(str(x or ''))
+def attr(x):return quoteattr(''.join(c for c in str(x or '') if c in '\t\r\n' or 0x20<=ord(c)<=0xd7ff or 0xe000<=ord(c)<=0xfffd or 0x10000<=ord(c)<=0x10ffff))
 def tag(n,x):return '<'+n+'>'+text(x)+'</'+n+'>'
 def number(x):
  try:return max(0,min(2147483647,int(x or 0)))
@@ -39,15 +40,15 @@ def author(v):return v.get('channel') or v.get('uploader') or v.get('title') or 
 def ventry(v,o,pos=None):
  i=v['id'];c=channel_id(v.get('channel_id') or v.get('uploader_id'));name=author(v);title=v.get('title') or i;d=date(v);desc=v.get('description') or '';view=number(v.get('view_count'));likes=number(v.get('like_count'));duration=number(v.get('duration'));thumb=o+'/img/vi/'+i+'/hqdefault.jpg';watch=o+'/watch?v='+i
  # The original streaming XmlReader reads media:group children in document order.
- return '<entry>'+tag('id',o+'/feeds/api/videos/'+i)+tag('published',d)+tag('updated',d)+tag('title',title)+ '<author>'+tag('name',name)+tag('uri',o+'/feeds/api/users/'+c)+tag('yt:userId',c)+'</author>'+('<yt:position>'+str(pos)+'</yt:position>' if pos else '')+'<link rel="alternate" href='+attr('https://www.youtube.com/watch?v='+i)+'/>'+'<link rel="http://gdata.youtube.com/schemas/2007#video.related" href='+attr(o+'/feeds/api/videos/'+i+'/related')+'/>'+'<gd:comments><gd:feedLink href='+attr(o+'/feeds/api/videos/'+i+'/comments')+' countHint="0"/></gd:comments><media:group>'+tag('media:title',title)+'<media:credit role="uploader" yt:display='+attr(name)+'>'+text(c)+'</media:credit>'+tag('media:description',desc)+'<media:content url='+attr(watch)+' type="application/x-shockwave-flash" yt:format="1" duration="'+str(duration)+'"/><media:thumbnail url='+attr(thumb)+' width="480" height="360"/><yt:duration seconds="'+str(duration)+'"/>'+tag('yt:videoid',i)+tag('yt:uploaded',d)+tag('yt:uploaderId',c)+'</media:group><yt:statistics viewCount="'+str(view)+'" favoriteCount="0"/><yt:rating numLikes="'+str(likes)+'" numDislikes="0"/><yt:accessControl action="comment" permission="denied"/><yt:accessControl action="rate" permission="denied"/></entry>'
+ return '<entry>'+tag('id','tag:youtube.com,2008:video:'+i)+tag('published',d)+tag('updated',d)+tag('title',title)+ '<author>'+tag('name',name)+tag('uri',o+'/feeds/api/users/'+c)+tag('yt:userId',c)+'</author>'+('<yt:position>'+str(pos)+'</yt:position>' if pos else '')+'<link rel="alternate" href='+attr('https://www.youtube.com/watch?v='+i)+'/>'+'<link rel="http://gdata.youtube.com/schemas/2007#video.related" href='+attr(o+'/feeds/api/videos/'+i+'/related')+'/>'+'<gd:comments><gd:feedLink href='+attr(o+'/feeds/api/videos/'+i+'/comments')+' countHint="0"/></gd:comments><media:group>'+tag('media:title',title)+'<media:credit role="uploader" yt:display='+attr(name)+'>'+text(c)+'</media:credit>'+'<media:content url='+attr(watch)+' type="application/x-shockwave-flash" yt:format="1" duration="'+str(duration)+'"/>'+tag('media:description',desc)+'<media:thumbnail url='+attr(thumb)+' width="480" height="360"/><yt:duration seconds="'+str(duration)+'"/>'+tag('yt:videoid',i)+tag('yt:uploaded',d)+tag('yt:uploaderId',c)+'</media:group><yt:statistics viewCount="'+str(view)+'" favoriteCount="0"/><yt:rating numLikes="'+str(likes)+'" numDislikes="0"/><yt:accessControl action="comment" permission="denied"/><yt:accessControl action="rate" permission="denied"/></entry>'
 
 def centry(c,o):
  i=channel_id(c.get('channel_id') or c.get('id') or c.get('uploader_id'));name=c.get('channel') or c.get('uploader') or c.get('title') or i;thumb=o+'/channel-image/'+urllib.parse.quote(i,safe='');d=date(c)
- return '<entry>'+tag('id',o+'/feeds/api/users/'+i)+tag('published',d)+tag('updated',d)+tag('title',name)+'<author>'+tag('name',name)+tag('uri',o+'/feeds/api/users/'+i)+tag('yt:userId',i)+'</author>'+tag('yt:username',i)+tag('yt:firstName',name)+tag('yt:aboutMe',c.get('description'))+tag('yt:location','')+'<yt:statistics viewCount="'+str(number(c.get('view_count')))+'" subscriberCount="'+str(number(c.get('channel_follower_count')))+'"/><media:thumbnail url='+attr(thumb)+'/><gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.uploads" href='+attr(o+'/feeds/api/users/'+i+'/uploads')+' countHint="'+str(number(c.get('playlist_count')))+'"/></entry>'
+ return '<entry>'+tag('id','tag:youtube.com,2008:user:'+i)+tag('published',d)+tag('updated',d)+tag('title',name)+'<author>'+tag('name',name)+tag('uri',o+'/feeds/api/users/'+i)+tag('yt:userId',i)+'</author>'+tag('yt:username',i)+tag('yt:firstName',name)+tag('yt:aboutMe',c.get('description'))+tag('yt:location','')+'<yt:statistics viewCount="'+str(number(c.get('view_count')))+'" subscriberCount="'+str(number(c.get('channel_follower_count')))+'"/><media:thumbnail url='+attr(thumb)+'/><gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.uploads" href='+attr(o+'/feeds/api/users/'+i+'/uploads')+' countHint="'+str(number(c.get('playlist_count')))+'"/></entry>'
 
 def pentry(v,o):
  i=v['id'];c=channel_id(v.get('channel_id') or v.get('uploader_id'));d=date(v)
- return '<entry>'+tag('id',o+'/feeds/api/playlists/'+i)+tag('published',d)+tag('updated',d)+tag('title',v.get('title') or i)+tag('summary',v.get('description'))+'<author>'+tag('name',author(v))+tag('yt:userId',c)+'</author>'+tag('yt:countHint',number(v.get('playlist_count') or v.get('n_entries')))+tag('yt:playlistId',i)+'</entry>'
+ return '<entry>'+tag('id','tag:youtube.com,2008:playlist:'+i)+tag('published',d)+tag('updated',d)+tag('title',v.get('title') or i)+tag('summary',v.get('description'))+'<author>'+tag('name',author(v))+tag('yt:userId',c)+'</author>'+tag('yt:countHint',number(v.get('playlist_count') or v.get('n_entries')))+tag('yt:playlistId',i)+'</entry>'
 
 def comment_entry(v,o,video):
  i=str(v.get('id') or 'comment');c=channel_id(v.get('author_id'));d=date(v)
@@ -59,6 +60,8 @@ def atom(entries,start=1,total=None,limit=10,next_url=None):
 def single(entry):return '<?xml version="1.0" encoding="utf-8"?>'+entry.replace('<entry>','<entry '+NS+'>',1)
 
 class Cache:
+ def invalidate(self,key):
+  with self.lock:self.data.pop(key,None)
  def __init__(self,limit=256):self.data=collections.OrderedDict();self.limit=limit;self.lock=threading.RLock();self.inflight={}
  def get(self,key,ttl,fn):
   with self.lock:
@@ -78,22 +81,26 @@ class Cache:
    with self.lock:self.inflight.pop(key,None)
 
 class Provider:
- def __init__(self,args):self.a=args;self.cache=Cache(48);self.images=Cache(24);self.slots=threading.BoundedSemaphore(2);self.mux_slot=threading.BoundedSemaphore(1);self.files=ROOT/'cache';self.files.mkdir(exist_ok=True)
+ def __init__(self,args):self.a=args;self.cache=Cache(32);self.images=Cache(16);self.slots=threading.BoundedSemaphore(2);self.mux_slot=threading.BoundedSemaphore(1);self.files=ROOT/'cache';self.files.mkdir(exist_ok=True)
  def extract(self,url,flat=False,limit=30,comments=False,client=None):
   import yt_dlp
   opts={'quiet':True,'no_warnings':True,'skip_download':True,'socket_timeout':20,'retries':1,'extractor_retries':1,'playlistend':limit,'extract_flat':'in_playlist' if flat else False,'noplaylist':not flat,'getcomments':comments,'cachedir':False,'ignoreerrors':False,'ignore_no_formats_error':True,'extractor_args':{'youtube':{'max_comments':['20','20','0','0']}}}
-  if client:opts['extractor_args']['youtube']['player_client']=client.split(',')
+  if client and client!='default':opts['extractor_args']['youtube']['player_client']=client.split(',')
   if shutil.which('node'):opts['js_runtimes']={'node':{'path':shutil.which('node')}}
   try:
    if not self.slots.acquire(timeout=10):raise Unavailable('Extractor busy; retry shortly')
    try:
     with yt_dlp.YoutubeDL(opts) as y:return y.extract_info(url,download=False) or {}
    finally:self.slots.release()
-  except Exception as e:raise Unavailable('YouTube request failed: '+str(e)[:240]) from e
+  except Exception as e:
+   message=str(e).lower()
+   reason='account or IP verification required' if 'sign in' in message or 'bot' in message else 'video unavailable' if 'unavailable' in message else 'upstream extraction failed'
+   LOG.warning('YouTube extraction: %s (%s)',reason,type(e).__name__)
+   raise Unavailable('YouTube: '+reason) from e
  def listing(self,url,limit=40):
   data=self.cache.get(('list',url,limit),300,lambda:self.extract(url,True,limit));return [x for x in (data.get('entries') or []) if x]
  def search(self,q,limit,kind='video'):
-  if self.a.demo:return [DEMO] if kind=='video' and (not q or 'test' in q.lower() or 'metro' in q.lower() or 'popular' in q.lower() or 'video' in q.lower()) else ([{'id':DEMO_CH,'title':'MetroTube test','channel_id':DEMO_CH}] if kind=='channel' else [{'id':DEMO_PL,'title':'Demo playlist','channel_id':DEMO_CH,'playlist_count':1}] if kind=='playlist' else [])
+  if self.a.demo:return [DEMO] if kind=='video' and (not q or 'test' in q.lower() or 'metro' in q.lower() or 'mango' in q.lower() or 'popular' in q.lower() or 'video' in q.lower()) else ([{'id':DEMO_CH,'title':'MetroTube test','channel_id':DEMO_CH}] if kind=='channel' else [{'id':DEMO_PL,'title':'Demo playlist','channel_id':DEMO_CH,'playlist_count':1}] if kind=='playlist' else [])
   q=q.strip()[:160] or 'popular videos';limit=min(100,max(1,limit))
   if kind=='video':return [x for x in self.listing('ytsearch%d:%s'%(limit,q),limit) if VID.fullmatch(str(x.get('id',''))) and x.get('ie_key') not in ('YoutubeTab','YoutubePlaylist')]
   code='EgIQAg==' if kind=='channel' else 'EgIQAw=='
@@ -107,6 +114,7 @@ class Provider:
    return dict(DEMO,comments=[{'id':'demo1','author':'Offline test','text':'Comments view test. This comment is synthetic.'}])
   if not VID.fullmatch(i):raise Unavailable('Invalid video ID')
   def load():
+   if comments:return self.extract('https://www.youtube.com/watch?v='+i,comments=True)
    try:return self.extract('https://www.youtube.com/watch?v='+i,comments=comments,client=self.a.tv_clients)
    except Unavailable:
     if not self.a.fallback:raise
@@ -131,27 +139,29 @@ class Provider:
   # Never use formats marked DRM, manifests/SABR, or unrecognised hosts.
   def safe(f):
    u=urllib.parse.urlsplit(f.get('url') or '')
-   return (not f.get('has_drm') and f.get('protocol')=='https' and trusted_video(f.get('url') or ''))
+   return (f.get('has_drm') in (None,False) and f.get('protocol') in ('https','http') and trusted_video(f.get('url') or ''))
   formats=[f for f in v.get('formats',[]) if safe(f)]
-  isavc=lambda f:str(f.get('vcodec','')).startswith(('avc1','h264'))
+  isavc=lambda f:str(f.get('vcodec','')).startswith(('avc1','h264')) and number(f.get('fps'))<=30
   isaac=lambda f:str(f.get('acodec','')).startswith(('mp4a','aac'))
   progressive=[f for f in formats if isavc(f) and isaac(f) and f.get('ext')=='mp4' and number(f.get('height'))<=720 and 0<number(f.get('height'))]
   audio=sorted([f for f in formats if f.get('vcodec')=='none' and isaac(f)],key=lambda f:number(f.get('abr')),reverse=True)
   video=[f for f in formats if isavc(f) and f.get('acodec')=='none' and 0<number(f.get('height'))<=720]
   out={}
   for itag,lo,h in [(36,1,240),(18,241,360),(22,361,720)]:
-   direct=sorted([f for f in progressive if lo<=number(f.get('height'))<=h],key=lambda f:number(f.get('height')),reverse=True)
-   split=sorted([f for f in video if lo<=number(f.get('height'))<=h],key=lambda f:number(f.get('height')),reverse=True)
+   direct=sorted([f for f in progressive if lo<=number(f.get('height'))<=h],key=lambda f:(number(f.get('height')),str(f.get('vcodec','')).startswith(('avc1.42','avc1.4d')), -number(f.get('tbr'))),reverse=True)
+   split=sorted([f for f in video if lo<=number(f.get('height'))<=h],key=lambda f:(number(f.get('height')),str(f.get('vcodec','')).startswith(('avc1.42','avc1.4d')), -number(f.get('tbr'))),reverse=True)
    if direct and (not split or not audio or not self.a.remux or number(direct[0].get('height'))>=number(split[0].get('height'))):out[itag]=(direct[0],None)
    elif split and audio and self.a.remux and shutil.which('ffmpeg') and 0<number(v.get('duration'))<=self.a.max_minutes*60:out[itag]=(split[0],audio[0])
    elif direct:out[itag]=(direct[0],None)
   return out
- def streams(self,i):
+ def streams(self,i,refresh=False):
   if self.a.demo:return {18:(None,None)} if i==DEMO_ID else {}
+  if refresh:
+   self.cache.invalidate(('info',i,False));self.cache.invalidate(('fallback',i))
   v=self.info(i);out=self.available(v)
   if not out and self.a.fallback:
    v=self.cache.get(('fallback',i),480,lambda:self.extract('https://www.youtube.com/watch?v='+i));out=self.available(v)
-  if not out:raise Unavailable('No public, non-DRM H.264/AAC MP4 format available. Try another video or update yt-dlp.')
+  if not out:raise Unavailable('No compatible public non-DRM H.264/AAC MP4 available. Try another video or enable remuxing.')
   return out
  def remux(self,i,itag,pair):
   f,a=pair;target=self.files/(i+'-'+str(itag)+'.mp4')
@@ -167,18 +177,23 @@ class Provider:
    temp=self.files/(i+'-'+str(itag)+'.part.mp4')
    def inp(fmt):
     h=fmt.get('http_headers') or {};headers=''.join(k+': '+str(v).replace('\r','').replace('\n','')+'\r\n' for k,v in h.items() if k.lower() in ('user-agent','referer','origin','accept','accept-language'))
-    return ['-rw_timeout','20000000','-headers',headers,'-i',fmt['url']]
+    return (['-rw_timeout','20000000']+(['-headers',headers] if headers else []) if fmt['url'].startswith('https://') else [])+['-i',fmt['url']]
    cmd=['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-y']+inp(f)+inp(a)+['-map','0:v:0','-map','1:a:0','-c','copy','-movflags','+faststart','-fs',str(cap),str(temp)]
    try:
     subprocess.run(cmd,check=True,timeout=150,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if not temp.exists() or temp.stat().st_size>=cap-1024*1024:raise Unavailable('Video exceeds cache size limit')
+    # Reject partial/truncated MP4s instead of serving corrupt playback.
+    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(temp)],timeout=12))
+    length=float(info['format'].get('duration') or 0); expected=number(self.info(i).get('duration'))
+    codecs={x.get('codec_name') for x in info.get('streams',[])}
+    if not {'h264','aac'}<=codecs or length<=0 or (expected and length<expected-max(2,expected*.03)):raise Unavailable('Incomplete or incompatible video')
     temp.replace(target);return target
    except (subprocess.SubprocessError,OSError) as e:raise Unavailable('Could not mux this video') from e
    finally:
     if temp.exists():temp.unlink(missing_ok=True)
 
 class Handler(BaseHTTPRequestHandler):
- protocol_version='HTTP/1.0';server_version='MetroTubeBridge/2026'
+ protocol_version='HTTP/1.0';server_version='MangoTubeBridge/1.0.2'
  @property
  def p(self):return self.server.provider
  @property
@@ -205,14 +220,14 @@ class Handler(BaseHTTPRequestHandler):
  def route(self):
   if len(self.path)>4096:return self.reply(414)
   u=urllib.parse.urlsplit(self.path);path=u.path;prefix=self.server.prefix
-  if path=='/health':return self.reply(200,json.dumps({'ok':True,'configured':not self.p.a.setup,'demo':self.p.a.demo,'tv_clients':self.p.a.tv_clients,'fallback':self.p.a.fallback,'remux':self.p.a.remux}),'application/json')
+  if path=='/health':return self.reply(200,json.dumps({'ok':True,'version':'1.0.2','node':bool(shutil.which('node')),'ffmpeg':bool(shutil.which('ffmpeg')),'configured':not self.p.a.setup,'demo':self.p.a.demo,'tv_clients':self.p.a.tv_clients,'fallback':self.p.a.fallback,'remux':self.p.a.remux}),'application/json')
   if self.p.a.setup:return self.reply(503,'Configure the Railway TCP proxy and beta access setting first.')
   if prefix:
    if not hmac.compare_digest(path[:len(prefix)].encode('utf-8'),prefix.encode('utf-8')) or not path.startswith(prefix+'/'):return self.reply(404)
    path=path[len(prefix):]
   path=urllib.parse.unquote(path);q=urllib.parse.parse_qs(u.query,max_num_fields=64);get=lambda k,d='':q.get(k,[d])[0];o=self.origin
   if path=='/health':return self.reply(200,'OK')
-  if path=='/':return self.reply(200,'MetroTube compatibility bridge. Use the patched XAP. /health')
+  if path=='/':return self.reply(200,'MangoTube compatibility bridge. Use the patched XAP. /health')
   if path=='/auth/disabled' or path.startswith('/o/oauth2'):
    return self.reply(200,'<html><body><h2>Google sign-in unavailable</h2><p>MetroTube 2026 works with public videos only. No passwords or credentials are collected. Close this page to continue.</p></body></html>','text/html; charset=utf-8')
   if path.startswith('/legacy/'):return self.reply(204)
@@ -222,7 +237,9 @@ class Handler(BaseHTTPRequestHandler):
    if not VID.fullmatch(i):return self.reply(400,'Invalid video ID')
    available=self.p.streams(i);formats=[];maps=[]
    for itag in available:
-    url=o+'/stream/'+i+'.mp4?itag='+str(itag)+'&compat=1';formats.append({'url':url,'itag':itag});maps.append('itag='+str(itag)+'&url='+urllib.parse.quote(url,safe='')+'&sig=compat')
+    url=o+'/stream/'+i+'.mp4?itag='+str(itag)+'&compat=1';
+    if itag in (18,36):formats.append({'url':url,'itag':itag})
+    maps.append('itag='+str(itag)+'&url='+urllib.parse.quote(url,safe='')+'&sig=compat')
    return self.reply(200,json.dumps({'url_encoded_fmt_stream_map':','.join(maps),'formats':formats},ensure_ascii=True),'text/html; charset=utf-8')
   if path.startswith('/stream/'):
    i=path.rsplit('/',1)[-1].removesuffix('.mp4');itag=number(get('itag','18'))
@@ -233,7 +250,13 @@ class Handler(BaseHTTPRequestHandler):
    streams=self.p.streams(i);pair=streams.get(itag)
    if not pair:return self.reply(404,'Quality unavailable')
    if pair[1]:return self.local_file(self.p.remux(i,itag,pair),'video/mp4')
-   return self.proxy_video(pair[0])
+   try:return self.proxy_video(pair[0])
+   except ExpiredStream:
+    # Refresh an expired signed URL once; never bypass access restrictions.
+    pair=self.p.streams(i,refresh=True).get(itag)
+    if not pair:raise Unavailable('Video quality no longer available')
+    if pair[1]:return self.local_file(self.p.remux(i,itag,pair),'video/mp4')
+    return self.proxy_video(pair[0])
   if path.startswith('/img/vi/'):
    parts=path.split('/');i=parts[3] if len(parts)==5 else '';img=parts[-1]
    if not VID.fullmatch(i) or img not in ('default.jpg','mqdefault.jpg','hqdefault.jpg','sddefault.jpg'):return self.reply(404)
@@ -328,7 +351,9 @@ class Handler(BaseHTTPRequestHandler):
    headers['Range']=r
   req=urllib.request.Request(f['url'],headers=headers,method='HEAD' if self.command=='HEAD' else 'GET')
   try:remote=urllib.request.build_opener(RestrictedRedirect(trusted_video)).open(req,timeout=25)
-  except urllib.error.HTTPError as e:raise Unavailable('Upstream video HTTP '+str(e.code)) from e
+  except urllib.error.HTTPError as e:
+   if e.code in (403,410):raise ExpiredStream('Upstream video URL expired or denied') from e
+   raise Unavailable('Upstream video HTTP '+str(e.code)) from e
   except OSError as e:raise Unavailable('Upstream video unreachable') from e
   with remote:
    self.send_response(remote.status);self.send_header('Content-Type','video/mp4');self.send_header('Accept-Ranges',remote.headers.get('Accept-Ranges','bytes'))
@@ -374,7 +399,7 @@ class BoundedServer(ThreadingHTTPServer):
   finally:self.workers.release()
 
 def main():
- ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--bind',default='0.0.0.0');ap.add_argument('--port',type=int,default=8765);ap.add_argument('--public-url',required=True,help='Same HTTP origin passed to patch.py');ap.add_argument('--demo',action='store_true');ap.add_argument('--tv-clients',default='tv_samsung,tv');ap.add_argument('--fallback',action='store_true',help='Allow yt-dlp default clients if TV clients fail');ap.add_argument('--remux',action='store_true',help='Use FFmpeg for split H.264/AAC streams');ap.add_argument('--cache-mb',type=int,default=160);ap.add_argument('--max-minutes',type=int,default=15);ap.add_argument('--max-workers',type=int,default=12);ap.add_argument('--setup',action='store_true',help=argparse.SUPPRESS);args=ap.parse_args();origin=args.public_url.rstrip('/');u=urllib.parse.urlsplit(origin)
+ ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--bind',default='0.0.0.0');ap.add_argument('--port',type=int,default=8765);ap.add_argument('--public-url',required=True,help='Same HTTP origin passed to patch.py');ap.add_argument('--demo',action='store_true');ap.add_argument('--tv-clients',default='tv_samsung');ap.add_argument('--fallback',action='store_true',help='Allow yt-dlp default clients if TV clients fail');ap.add_argument('--remux',action='store_true',help='Use FFmpeg for split H.264/AAC streams');ap.add_argument('--cache-mb',type=int,default=160);ap.add_argument('--max-minutes',type=int,default=15);ap.add_argument('--max-workers',type=int,default=12);ap.add_argument('--setup',action='store_true',help=argparse.SUPPRESS);args=ap.parse_args();origin=args.public_url.rstrip('/');u=urllib.parse.urlsplit(origin)
  if u.scheme!='http' or not u.hostname or (u.path and not re.fullmatch(r'/m/[A-Za-z0-9_-]{24,128}',u.path)) or u.query or u.fragment or u.username or u.password:ap.error('--public-url must be an HTTP origin with optional /m/TOKEN path')
  if not 2<=args.max_workers<=32:ap.error('--max-workers must be 2-32')
  if not 32<=args.cache_mb<=400:ap.error('--cache-mb must be 32-400')
@@ -383,7 +408,7 @@ def main():
   except ImportError:ap.error('Install yt-dlp first: python -m pip install -U "yt-dlp[default]"')
   if args.remux and not shutil.which('ffmpeg'):ap.error('--remux requires ffmpeg on PATH')
  logging.basicConfig(level=logging.INFO,format='%(asctime)s %(message)s');s=BoundedServer((args.bind,args.port),Handler,args.max_workers);s.provider=Provider(args);s.origin=origin;s.prefix=u.path
- print('MetroTube 2026 bridge:',u.netloc,'SETUP' if args.setup else 'DEMO' if args.demo else 'TV: '+args.tv_clients,flush=True)
+ print('MangoTube 1.0.2 bridge:',u.netloc,'SETUP' if args.setup else 'DEMO' if args.demo else 'TV: '+args.tv_clients,flush=True)
  print('Listening on port',args.port,'; beta path:',bool(u.path),'; max workers:',args.max_workers,flush=True)
  print('Legacy HTTP is unencrypted. No Google credentials or API keys.',flush=True)
  try:s.serve_forever()

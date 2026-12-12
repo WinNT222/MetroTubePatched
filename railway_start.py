@@ -30,11 +30,11 @@ def args_from_env(env):
         print('Setup mode: add Railway TCP Proxy and METROTUBE_ACCESS_TOKEN (or explicit METROTUBE_ALLOW_PUBLIC=1). Redeploy after configuration.', flush=True)
     origin = (base or 'http://127.0.0.1:'+port) + ('/m/'+token if token else '')
     args = ['--bind','0.0.0.0','--port',port,'--public-url',origin,
-            '--tv-clients',env.get('METROTUBE_TV_CLIENTS','tv_samsung,tv'),
+            '--tv-clients',env.get('METROTUBE_TV_CLIENTS','tv_samsung'),
             '--max-workers',env.get('METROTUBE_MAX_WORKERS','12'),
             '--cache-mb',env.get('METROTUBE_CACHE_MB','96'),
             '--max-minutes',env.get('METROTUBE_MAX_MINUTES','10')]
-    for key,flag,default in [('METROTUBE_DEMO','--demo','0'),('METROTUBE_FALLBACK','--fallback','1'),('METROTUBE_REMUX','--remux','0')]:
+    for key,flag,default in [('METROTUBE_DEMO','--demo','0'),('METROTUBE_FALLBACK','--fallback','1'),('METROTUBE_REMUX','--remux','1')]:
         if env.get(key,default).lower() in ('1','true','yes','on'):args.append(flag)
     if setup:args.append('--setup')
     return args
